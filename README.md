@@ -23,7 +23,7 @@ Here are three rows from the Austin electrician sample in [`examples/run-2.csv`]
 | Max electrical services | Austin | Electrician | 6503 Brushy Ridge Cove, Austin, TX 78744 | (512) 825-4371 | 4.7 | 58 | http://maxelectricalservices.com/ |
 | Dunman Electric | Austin | Electrician | 3327 W Slaughter Ln, Austin, TX 78748 | (512) 280-8847 | 4.5 | 139 | https://dunmanelectric.com/ |
 
-That preview shows 8 of the 10 Python CLI columns so the table fits comfortably on screen. Both example CSV files also contain `placeId` and `mapsUrl`. For the n8n Google Sheets columns (`email`, `status`, and `scrapedAt`), see [`n8n/README.md`](n8n/README.md#output-tables). For all 47 fields the scraper itself can return, see [Full Apify Actor dataset](#full-apify-actor-dataset-47-fields).
+That preview shows 8 of the 10 Python CLI columns so the table fits comfortably on screen. Both example CSV files also contain `placeId` and `mapsUrl`. For the n8n Google Sheets columns (`email`, `status`, and `scrapedAt`), see [`n8n/README.md`](n8n/README.md#output-tables). For the full 127 field schema the Actor supports, see [Full Apify Actor schema](#full-apify-actor-schema-127-fields).
 
 ## Try the offline deduplication demo
 
@@ -86,26 +86,52 @@ The **All Leads** sheet uses 10 columns: `placeId`, `name`, `address`, `phone`, 
 | `reviewCount` | Total review count |
 | `mapsUrl` | Direct Google Maps link using `place_id` |
 
-## Full Apify Actor dataset (47 fields)
+## Full Apify Actor schema (127 fields)
 
-The Python CLI and n8n workflow keep things lightweight by saving 10 columns each. Under the hood, [Astruxlabs' Google Maps Scraper on Apify](https://apify.com/astruxlabs/google-maps-scraper) returns up to **47 fields** per business when website enrichment is enabled:
+The Python CLI and n8n workflow keep things lightweight by saving 10 columns each. Directly on Apify, [Astruxlabs' Google Maps Scraper](https://apify.com/astruxlabs/google-maps-scraper) exposes **14 selectable data groups** and **127 individual fields** (`includeFields` and `excludeFields`). For reference, the Austin electrician sample JSON export returned 47 populated fields from that full schema.
 
-| Group | Count | Fields returned |
-| :--- | ---: | :--- |
-| Core business and location | 18 | `placeId`, `title`, `category`, `address`, `countryCode`, `city`, `state`, `postalCode`, `queryText`, `phone`, `phoneE164`, `website`, `rating`, `reviewCount`, `mapsUrl`, `permanentlyClosed`, `temporarilyClosed`, `scrapedAt` |
-| Contact and social enrichment | 11 | `primaryEmail`, `emailSourceUrl`, `mxValid`, `whatsappUrl`, `instagramUrl`, `facebookUrl`, `linkedinUrl`, `contactFormUrl`, `contactPageUrl`, `bookingUrl`, `leadership` |
-| Tech stack and tracking checks | 7 | `cmsDetected`, `marketingTools`, `hasGA4`, `hasGoogleAnalytics`, `hasGtm`, `hasGoogleAds`, `hasMetaPixel` |
-| Website audit and lead scoring | 11 | `websiteFetchStatus`, `websiteStatusCode`, `websiteFinalUrl`, `websiteType`, `websiteCondition`, `websiteConditionEvidence`, `websiteBusinessMatch`, `websiteConsistency`, `websiteOpportunityScore`, `opportunityEvidence`, `requiresManualVerification` |
+### Data groups you can select
 
-In the Austin electrician sample dataset, those extra checks caught details like WordPress, Wix, and Joomla installs, HubSpot tracking, Google Tag Manager tags, missing meta descriptions, HTTP only sites, and social profiles (Instagram, Facebook, LinkedIn, and booking links).
+| Group (`outputGroups`) | What it covers |
+| :--- | :--- |
+| `business` | Name, local title, Place ID, CID, FID, categories, lead score, claimed status, search rank |
+| `address` | Street, city, state, postal code, country, neighborhood, coordinates (`lat`, `lng`), timezone |
+| `phone` | Local phone and international `phoneE164` format |
+| `emails` | Public emails (`primaryEmail`, `emails`, role vs personal split), source URL, `mxValid`, email provider |
+| `social` | Facebook, Instagram, LinkedIn, X, YouTube, TikTok, WhatsApp, Telegram, and Messenger links |
+| `hours` | Opening hours, `openNow`, permanently closed, and temporarily closed flags |
+| `ratings` | Rating, review count, price level, rating distribution, sample response rate, and 30 day velocity |
+| `technology` | CMS detection, marketing tools, GA4, Google Analytics, GTM, Google Ads, Meta Pixel, TikTok Pixel, LinkedIn Insight |
+| `seo` | HTTPS check, page title, meta description, viewport, H1, language, and last modified evidence |
+| `booking` | Contact page, contact form, booking link, menu URL, and online ordering URL |
+| `consistency` | Business match confidence, listing vs website consistency, destination type, placeholder checks |
+| `scoring` | Opportunity score, conversion gaps, evidence links, recommended services, and manual review flag |
+| `photos` | Listing photo URLs and photo metadata |
+| `monitoring` | Change status, previous seen date, changed fields, review count delta, and net reviews per day |
+
+### Extra controls beyond the Python script
+
+* **Territory and recall:** search multiple locations at once (`locationQueries`), draw a custom radius or GeoJSON `Polygon`/`MultiPolygon` (`customGeolocation`), run industry discovery presets (`nearby`, `localServices`, `health`, `hospitality`, `mainStreet`), or switch to **Deep Search** (`recallMode: "deep"`) for adaptive subdivision down to ~200 m.
+* **Direct lookups:** pass `startUrls` or `placeIds` (Place IDs, CIDs, or Maps URLs) to enrich known listings directly.
+* **Lead filtering and suppression:** filter by `websiteFilter` (`with_website` or `no_website`), rating, review count, required phone, include/exclude category words, and `prospectRules` suppression lists (domains, phones, Place IDs, names, postal codes, neighborhoods, `requireOpenNow`, `requireHours`, and `minLeadScore`).
+* **Optional website and report extras:** published `leadership` roles, `companyProfile`, venue `directory` (up to 100 linked stores), `websiteFaq` (up to 25 pairs), `placeDetails`, `richMedia`, sampled `reviewAnalysis` with complaint indicators and date/rating/keyword filters, and a `MARKET` comparison report (`marketAnalysis`).
+* **Deduplication and change monitoring:** match history by Place ID, website host, or international phone (`dedupeMode`), share named history stores (`dedupeStoreName`), re-deliver after `refreshAfterDays`, or turn on `monitorChanges` to track edits and review growth across runs.
+* **Output presets and layout:** pick `standard`, `compact`, `contacts`, `website` (**Website intelligence** runs the audit with no contact charge), or `custom` in `flat`, `nested`, or `compact` layout, with optional `omitEmptyFields`.
+
+<details>
+<summary>View all 127 selectable schema fields</summary>
+
+`schemaVersion`, `scrapedAt`, `placeId`, `fid`, `cid`, `googleType`, `title`, `localTitle`, `category`, `categories`, `categoriesCsv`, `categoryMatched`, `leadScore`, `address`, `street`, `city`, `state`, `postalCode`, `countryCode`, `neighborhood`, `lat`, `lng`, `timezone`, `phone`, `phoneE164`, `website`, `domain`, `rating`, `reviewCount`, `priceLevel`, `openingHours`, `openNow`, `permanentlyClosed`, `temporarilyClosed`, `isClaimed`, `mapsUrl`, `queryText`, `websiteFetchStatus`, `websiteFinalUrl`, `pagesCrawled`, `primaryEmail`, `emails`, `emailsCsv`, `roleEmails`, `personalEmails`, `mxValid`, `emailProvider`, `facebookUrl`, `instagramUrl`, `linkedinUrl`, `xUrl`, `youtubeUrl`, `tiktokUrl`, `cmsDetected`, `hasMetaPixel`, `hasGoogleAnalytics`, `hasGtm`, `contactPageUrl`, `contactFormUrl`, `emailSourceUrl`, `whatsappUrl`, `telegramUrl`, `messengerUrl`, `bookingUrl`, `menuUrl`, `orderOnlineUrl`, `usesHttps`, `hasPageTitle`, `hasMetaDescription`, `hasViewport`, `hasH1`, `hasGA4`, `hasGoogleAds`, `hasTikTokPixel`, `hasLinkedInInsight`, `marketingTools`, `websiteStatusCode`, `opportunityTags`, `opportunityTagsCsv`, `scoreBreakdown`, `ratingDistribution`, `latestReviewDate`, `ownerResponseRate`, `reviewVelocity30d`, `reviewSampleSize`, `searchRank`, `searchCenter`, `businessDescription`, `photoUrls`, `isSponsored`, `changeStatus`, `previousSeenAt`, `changedFields`, `reviewCountDelta`, `netReviewsPerDay`, `websiteAudit`, `websiteConsistency`, `websiteBusinessMatch`, `websiteBusinessMatchConfidence`, `websiteBusinessMatchEvidence`, `websitePerformance`, `websiteContent`, `websiteCondition`, `websiteConditionEvidence`, `websiteType`, `websiteTypeEvidence`, `websiteTypeConfidence`, `websiteConversionGaps`, `opportunityEvidence`, `recommendedServices`, `requiresManualVerification`, `websiteContentChangedSincePreviousRun`, `websiteOpportunityScore`, `websiteOpportunityReasons`, `websiteLanguageCode`, `websiteLanguageSource`, `websiteLastModifiedSource`, `websiteLastModifiedAt`, `websiteLastModifiedConfidence`, `placeDetails`, `richMedia`, `companyProfile`, `directory`, `websiteFaq`, `leadership`, `reviewAnalysis`, `venueStatus`.
+
+</details>
 
 | Output target | Columns kept | Extra enrichment |
-| :--- | ---: | :--- |
-| Python CLI (`leads.py`) | 10 | Off by default |
-| n8n Google Sheets (`weekly-leads.json`) | 10 (adds `email`, `status`, `scrapedAt`) | Off by default |
-| Apify Console JSON or CSV export | Up to 47 | Toggle **enrichWebsites** and **reviewInsights** |
+| :--- | :--- | :--- |
+| Python CLI (`leads.py`) | 10 CSV columns | Off by default |
+| n8n Google Sheets (`weekly-leads.json`) | 10 sheet columns (adds `email`, `status`, `scrapedAt`) | Off by default |
+| Apify Console JSON or CSV export | Up to 127 fields across 14 groups | Presets (`contacts`, `website`, `custom`) and toggles |
 
-Run the [Actor directly in Apify Console](https://console.apify.com/actors/vlJSxASBVNcxQGXyY/input) if you want the full enriched dataset without editing the script.
+Run the [Actor directly in Apify Console](https://console.apify.com/actors/vlJSxASBVNcxQGXyY/input) to pick presets, filters, and exact columns without editing code.
 
 ## Frequently asked questions
 
@@ -123,11 +149,11 @@ Pass `--previous old.csv` to the live command (repeat the flag for multiple file
 
 ### Can it extract emails, social profiles, tech stack, or reviews?
 
-Yes. The Actor supports website enrichment (emails, MX check, social links, booking links, CMS, GA4, Meta Pixel, GTM, Google Ads, and website opportunity scores) plus review insights. Both options stay turned off in [`leads.py`](leads.py) to keep test runs cheap, and `FIELDS` keeps only 10 columns unless you add more. See [Full Apify Actor dataset](#full-apify-actor-dataset-47-fields) or enable enrichment in Apify Console.
+Yes. Only qualifying emails or social profiles trigger a contact event; website diagnostics alone (the **Website intelligence** preset) carry no contact charge. Optional flags also unlock `leadership`, `companyProfile`, `websiteFaq`, `directory`, `reviewAnalysis`, and `marketAnalysis`. Both `enrichWebsites` and `reviewInsights` stay off in [`leads.py`](leads.py) to keep test runs cheap, and `FIELDS` saves only 10 columns unless you expand it. See [Full Apify Actor schema](#full-apify-actor-schema-127-fields) or configure it in Apify Console.
 
 ### Can I collect more than 5 results per run?
 
-Yes. The CLI intentionally caps live runs at 5 results, 30 Maps requests, and a `$0.02` Actor charge ceiling so accidental tests stay cheap. Edit the `5` and `maxTotalChargeUsd` values in [`leads.py`](leads.py), or raise **Max results** directly in Apify Console when you are ready for larger batches.
+Yes. The Actor accepts up to **10,000** `maxResults` per run (omitting it in API input defaults to **200**, and the Console form starts at **5**). This CLI intentionally caps live runs at 5 results, 30 Maps requests, and a `$0.02` Actor charge ceiling so accidental tests stay cheap. Edit those values in [`leads.py`](leads.py) or raise **Max results** in Apify Console for larger batches.
 
 ### What does a search cost?
 
