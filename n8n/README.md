@@ -21,6 +21,49 @@ placeId	name	address	phone	email	website	rating	reviews	status	scrapedAt
 4. **Set your search.** In **Workflow Configuration**, update the US city and search query. Start with 1 to 5 results. Website enrichment stays off by default so email cells remain blank unless you turn it on.
 5. **Test once manually.** Run the workflow, compare **Build Run Summary** with your sheet, and confirm the new rows look right before activating the schedule. The default trigger is Monday at 09:00 Asia/Kolkata; adjust the time zone in n8n if needed.
 
+## Output tables
+
+### All Leads Google Sheet columns
+
+The **Save All Leads** node writes these 10 columns to the **All Leads** tab, matching existing rows on `placeId`:
+
+| Sheet column | Source field in Apify output | Notes |
+| :--- | :--- | :--- |
+| `placeId` | `placeId` | Unique key used to skip duplicates |
+| `name` | `title` | Business name |
+| `address` | `address` | Street address |
+| `phone` | `phone` or `phoneE164` | Falls back to `phoneE164` when `phone` is blank |
+| `email` | `primaryEmail` or first item in `emails` | Blank unless `includeEnrichment` is `true` |
+| `website` | `website` | Business website URL |
+| `rating` | `rating` | Star rating, blank when missing |
+| `reviews` | `reviewCount` | Total review count, blank when missing |
+| `status` | Computed | Lead bucket assigned by **Deduplicate & Score Leads** |
+| `scrapedAt` | `scrapedAt` | Timestamp from the scraper run |
+
+### Lead status scoring
+
+**Deduplicate & Score Leads** sets `status` using these rules in order:
+
+| Status | Rule |
+| :--- | :--- |
+| `No Website` | No website, and has phone or email |
+| `Hot Leads` | Has website, email, and phone |
+| `Call Only` | Has website and phone, no email |
+| `Other` | All other rows (such as website only, or no phone and email) |
+
+### Build Run Summary output
+
+After filtering, **Build Run Summary** outputs one JSON summary item with these fields:
+
+| Field | What it counts |
+| :--- | :--- |
+| `totalScraped` | Non empty items returned by the Apify run |
+| `totalNew` | Total rows selected to write (sum of `newLeadsByStatus`) |
+| `sameRunDuplicatesSkipped` | Repeated Place IDs inside the same run |
+| `sheetDuplicatesSkipped` | Place IDs already present in **All Leads** |
+| `missingPlaceIdSkipped` | Items dropped because `placeId` was empty |
+| `newLeadsByStatus` | Breakdown by `Hot Leads`, `Call Only`, `No Website`, and `Other` |
+
 ## Good to know
 
 * **Two layers of deduplication.** The Actor skips businesses in its search history before per place billing. The workflow also checks your sheet and drops duplicate or blank Place IDs before appending. Sheet checks run after collection, so they protect your spreadsheet rather than lowering credits spent.

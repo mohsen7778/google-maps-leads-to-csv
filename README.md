@@ -66,7 +66,10 @@ If you live in Google Sheets instead of local CSV files, use the included [weekl
 * Reads existing Place IDs from an **All Leads** tab before writing.
 * Calls the Apify Google Maps Scraper with repeat history enabled.
 * Filters out duplicates and blank Place IDs automatically.
+* Tags every new row with a `status` (`Hot Leads`, `Call Only`, `No Website`, or `Other`) and outputs a **Build Run Summary** item with skip counts.
 * Ships with the Monday schedule turned off so you can test manually first.
+
+The **All Leads** sheet uses 10 columns: `placeId`, `name`, `address`, `phone`, `email`, `website`, `rating`, `reviews`, `status`, and `scrapedAt`. Full column mappings, status rules, and run summary fields are documented in [`n8n/README.md`](n8n/README.md#output-tables).
 
 ## Exported CSV columns
 
