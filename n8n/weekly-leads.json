@@ -1,0 +1,1010 @@
+{
+  "name": "Save new Google Maps leads to Google Sheets weekly with Apify",
+  "nodes": [
+    {
+      "name": "Overview",
+      "id": "40a62a80-3cd7-4351-9087-7aca2e3b7d13",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -220
+      ],
+      "parameters": {
+        "width": 700,
+        "height": 620,
+        "content": "# Weekly Google Maps leads\nKeep all searches in one spreadsheet. Filter the **status** column to review leads.\n\n## Two-step setup\n1. **Connect credentials.** Select the same Apify Bearer Auth credential on the four HTTP requests and the same Google Sheets OAuth2 credential on both Sheets nodes.\n2. **Paste your spreadsheet URL** into Document → By URL in **Read All Leads** and **Save All Leads**. Use an editable tab named exactly **All Leads**. Paste this tab-separated header into A1:\n\n```\nplaceId\tname\taddress\tphone\temail\twebsite\trating\treviews\tstatus\tscrapedAt\n```\n\nEdit **Workflow Configuration** and click **Execute workflow**. Run one search at a time. Inspect **Build Run Summary** for counts.\n\nLive searches use the paid [Astruxlabs Actor](https://apify.com/astruxlabs/google-maps-scraper). Check your time zone before publishing. Monday 09:00 IST.",
+        "color": 4
+      }
+    },
+    {
+      "name": "Search settings",
+      "id": "6c588ca5-b109-442e-bf67-49b150d8c83f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "parameters": {
+        "width": 665,
+        "height": 140,
+        "content": "## 1 · Search\nSet the city, search term, result limit and website enrichment in Workflow Configuration.",
+        "color": 5
+      }
+    },
+    {
+      "name": "Manual Trigger",
+      "id": "0fa92dc9-d10d-423a-9206-b4044d7038f5",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        20,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Workflow Configuration",
+      "id": "d4a12583-ac8d-4547-8bb9-06bdbfc997be",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3ba093a0-8434-46f2-b5b1-f6dc619f0644",
+              "name": "maxPolls",
+              "value": 90,
+              "type": "number"
+            },
+            {
+              "id": "e6449e82-bd4f-4938-a03f-9bb115b0f1a9",
+              "name": "waitSeconds",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "f7d9bf41-85c8-4804-b429-71cd9d8d83cf",
+              "name": "city",
+              "value": "Austin",
+              "type": "string"
+            },
+            {
+              "id": "819e0a1d-418e-4a5f-8654-ab0d2e465ca0",
+              "name": "searchQuery",
+              "value": "plumbers",
+              "type": "string"
+            },
+            {
+              "id": "59c42bcd-9829-4c35-871f-9d98ec9bfb5b",
+              "name": "maxResults",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "c6e48c07-e75b-43e9-aba8-36a693909bcd",
+              "name": "includeEnrichment",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Check Required Inputs",
+      "id": "4bf674df-7c75-4876-b49e-b01d3efedff3",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2300e460-3eb6-477d-95a4-d174246da351",
+              "leftValue": "={{ !!$json.city.trim() && !!$json.searchQuery.trim() && Number.isInteger($json.maxResults) && $json.maxResults > 0 && $json.maxResults <= 5 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Invalid Search",
+      "id": "199350ab-0dcc-4d4b-9ff7-c5fafad08819",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        480,
+        240
+      ],
+      "parameters": {
+        "errorMessage": "Enter city, searchQuery and a positive whole number for maxResults."
+      }
+    },
+    {
+      "name": "Polling guide",
+      "id": "73127ccb-8c6a-4dcc-b827-a029f062be7c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -220
+      ],
+      "parameters": {
+        "width": 1660,
+        "height": 140,
+        "content": "## 2 · Start and monitor one Apify run\nWait between checks. Terminal states take precedence over the poll limit. At the limit, request an abort and report the timeout.",
+        "color": 5
+      }
+    },
+    {
+      "name": "Apify Request Error",
+      "id": "893340e3-6363-4582-a911-ef3d0c8c7a2a",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        690
+      ],
+      "parameters": {
+        "errorMessage": "Apify request failed. Check the failing HTTP node, Bearer Auth and run status before retrying."
+      }
+    },
+    {
+      "name": "Start Maps Search",
+      "id": "ebee3bdc-9627-4e41-aafc-27522a3299ef",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        730,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/astruxlabs~google-maps-scraper/runs?maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {searchStringsArray: [$json.searchQuery], locationQuery: $json.city, maxResults: $json.maxResults, enrichWebsites: $json.includeEnrichment, skipPreviouslyCollected: true, maxRequests: 30, reviewInsights: false, outputMode: 'flat'} }}"
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "APIFY_BEARER_AUTH",
+          "name": "Apify Bearer Auth"
+        }
+      }
+    },
+    {
+      "name": "Initialize Polling",
+      "id": "f01fe440-b6d2-43a4-bee4-81cb2128ea78",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        950,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0466724b-c135-4a73-80e6-dc790f32381c",
+              "name": "runId",
+              "value": "={{ $json.data.id }}",
+              "type": "string"
+            },
+            {
+              "id": "ea0be755-4679-4509-857b-6551bf56937a",
+              "name": "pollCount",
+              "value": 0,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Wait Between Polls",
+      "id": "c81b2fe6-0d61-4c21-b0e1-43382baf26e3",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1170,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $('Workflow Configuration').first().json.waitSeconds }}",
+        "unit": "seconds"
+      },
+      "webhookId": "b3ceef8d-9b8f-4178-adc0-b904e75d31b6"
+    },
+    {
+      "name": "Get Run Status",
+      "id": "0353152b-ab9a-46a9-91dd-e689c6b942a3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1390,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{$json.runId}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "APIFY_BEARER_AUTH",
+          "name": "Apify Bearer Auth"
+        }
+      }
+    },
+    {
+      "name": "Increment Poll Count",
+      "id": "2e5509f0-db01-4ed7-b7de-59158bb51825",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1610,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const {data} = $input.first().json;\nconst previous = $('Wait Between Polls').first(0, $runIndex).json;\nreturn [{json:{runId:previous.runId, pollCount:previous.pollCount + 1, status:data.status, defaultDatasetId:data.defaultDatasetId}}];"
+      }
+    },
+    {
+      "name": "Run Succeeded?",
+      "id": "fd858210-a7e0-479b-9f70-9cab5a396962",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1830,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "21f066a9-2586-40a3-85e8-86a7e5a32d78",
+              "leftValue": "={{ $json.status === 'SUCCEEDED' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Terminal Failure?",
+      "id": "a956a900-2a3d-4c5d-a9bc-3946d9aa3cc6",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        230
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6448c765-8e22-44e8-b1fc-ac6b2b3b4a61",
+              "leftValue": "={{ ['FAILED','ABORTED','TIMED-OUT'].includes($json.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Poll Limit Reached?",
+      "id": "4072f6f8-b8cf-491b-bd63-229338c31e12",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1820,
+        450
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8a294746-602e-4857-a803-7aeffb9708b6",
+              "leftValue": "={{ $json.pollCount >= $('Workflow Configuration').first().json.maxPolls }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Abort Timed Out Run",
+      "id": "1863a54a-e790-4b96-ad04-2c2801646bfe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2050,
+        500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/actor-runs/{{$json.runId}}/abort",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "APIFY_BEARER_AUTH",
+          "name": "Apify Bearer Auth"
+        }
+      }
+    },
+    {
+      "name": "Run Failed",
+      "id": "22a4495b-6b93-41e9-af8c-83c4818ceaa9",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2290,
+        230
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Apify run ' + $json.runId + ': ' + $json.status }}"
+      }
+    },
+    {
+      "name": "Polling Timeout",
+      "id": "7a6c5ab8-f90f-4296-af0c-667f74cc423b",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2290,
+        500
+      ],
+      "parameters": {
+        "errorMessage": "Poll limit reached. Abort requested. Check the run in Apify."
+      }
+    },
+    {
+      "name": "Fetch Dataset Items",
+      "id": "53b7fe1b-04e1-455d-a0f3-77e71954db57",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2490,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{$json.defaultDatasetId}}/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "APIFY_BEARER_AUTH",
+          "name": "Apify Bearer Auth"
+        }
+      }
+    },
+    {
+      "name": "Deduplicate & Score Leads",
+      "id": "e77c6bbc-0566-455e-b51d-5b54f55ed3e4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2940,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $('Fetch Dataset Items').all().map(i => i.json).filter(r => r && Object.keys(r).length);\nconst text = value => String(value ?? '').trim();\nconst existing = new Set($('Read All Leads').all().map(i => text(i.json.placeId)).filter(Boolean));\nconst seen = new Set();\nconst newLeadsByStatus = {'Hot Leads':0, 'Call Only':0, 'No Website':0, Other:0};\nconst summary = {_itemType:'summary', totalScraped:raw.length, sameRunDuplicatesSkipped:0, sheetDuplicatesSkipped:0, missingPlaceIdSkipped:0, newLeadsByStatus};\nconst leads = [];\nfor (const r of raw) {\n  const placeId = text(r.placeId);\n  if (!placeId) { summary.missingPlaceIdSkipped++; continue; }\n  if (seen.has(placeId)) { summary.sameRunDuplicatesSkipped++; continue; }\n  seen.add(placeId);\n  if (existing.has(placeId)) { summary.sheetDuplicatesSkipped++; continue; }\n  const phone = text(r.phone) || text(r.phoneE164);\n  const email = text(r.primaryEmail) || (Array.isArray(r.emails) && r.emails.map(text).find(Boolean)) || '';\n  const website = text(r.website);\n  let status = 'Other';\n  if (!website && (phone || email)) status = 'No Website';\n  else if (website && email && phone) status = 'Hot Leads';\n  else if (website && phone) status = 'Call Only';\n  newLeadsByStatus[status]++;\n  leads.push({json:{placeId, name:text(r.title), address:text(r.address), phone, email, website, rating:r.rating ?? '', reviews:r.reviewCount ?? '', status, scrapedAt:text(r.scrapedAt), _itemType:'lead'}});\n}\nreturn [...leads, {json:summary}];"
+      }
+    },
+    {
+      "name": "Is Run Summary?",
+      "id": "f5168781-80d1-41c1-9073-bf58c4a524f4",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3170,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1b97e4c3-7d20-4529-8535-d6f7bb62b6ab",
+              "leftValue": "={{ $json._itemType === 'summary' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Build Run Summary",
+      "id": "872abe6d-6548-47b7-a57d-cb2470a56390",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3420,
+        -10
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const {_itemType, ...counts} = $input.first().json;\nconst totalNew = Object.values(counts.newLeadsByStatus).reduce((a,b)=>a+b,0);\nreturn [{json:{...counts,totalNew}}];"
+      }
+    },
+    {
+      "id": "758170a7-72c1-43bf-9163-10e3f04c0ca9",
+      "name": "Read All Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        2710,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "All Leads"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_SHEETS_OAUTH2",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "81ded935-5594-4b97-848e-7fda7e4d20dc",
+      "name": "Save All Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        3420,
+        210
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "All Leads"
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "useAppend": true
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "placeId"
+          ],
+          "value": {
+            "placeId": "={{ $json.placeId }}",
+            "name": "={{ $json.name }}",
+            "address": "={{ $json.address }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.email }}",
+            "website": "={{ $json.website }}",
+            "rating": "={{ $json.rating }}",
+            "reviews": "={{ $json.reviews }}",
+            "status": "={{ $json.status }}",
+            "scrapedAt": "={{ $json.scrapedAt }}"
+          },
+          "schema": [
+            {
+              "id": "placeId",
+              "displayName": "placeId",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviews",
+              "displayName": "reviews",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scrapedAt",
+              "displayName": "scrapedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_SHEETS_OAUTH2",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "3e9c7a27-eed2-4382-af5e-850e239bcaa0",
+      "name": "One sheet",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2470,
+        -220
+      ],
+      "parameters": {
+        "width": 1190,
+        "height": 150,
+        "color": 5,
+        "content": "## 3 · Save new leads to All Leads\nSkip existing and repeated place IDs. Rows without an ID are counted, not written. Only new leads go to the sheet. The summary runs even when no new leads remain."
+      }
+    },
+    {
+      "id": "c37c7ff0-24a2-4397-89cd-f85ea11cbd8f",
+      "name": "Every Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        20,
+        220
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Check Required Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Required Inputs": {
+      "main": [
+        [
+          {
+            "node": "Start Maps Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Maps Search": {
+      "main": [
+        [
+          {
+            "node": "Initialize Polling",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apify Request Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Polling": {
+      "main": [
+        [
+          {
+            "node": "Wait Between Polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between Polls": {
+      "main": [
+        [
+          {
+            "node": "Get Run Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Run Status": {
+      "main": [
+        [
+          {
+            "node": "Increment Poll Count",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apify Request Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Poll Count": {
+      "main": [
+        [
+          {
+            "node": "Run Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terminal Failure?": {
+      "main": [
+        [
+          {
+            "node": "Run Failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Poll Limit Reached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Limit Reached?": {
+      "main": [
+        [
+          {
+            "node": "Abort Timed Out Run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Between Polls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abort Timed Out Run": {
+      "main": [
+        [
+          {
+            "node": "Polling Timeout",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apify Request Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Terminal Failure?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "Read All Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apify Request Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Score Leads": {
+      "main": [
+        [
+          {
+            "node": "Is Run Summary?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Run Summary?": {
+      "main": [
+        [
+          {
+            "node": "Build Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save All Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read All Leads": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Score Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false,
+  "pinData": {}
+}

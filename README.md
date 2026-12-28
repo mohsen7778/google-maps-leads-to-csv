@@ -6,6 +6,10 @@ Run the same local business search each week without merging spreadsheets. This 
 
 In Console, set **Max results** to **5** and enable **Skip previously collected businesses** before starting. Live searches are billed by Apify. The offline example needs no account.
 
+## Send new Google Maps leads to Google Sheets with n8n
+
+Prefer a spreadsheet? [Import the weekly n8n workflow](n8n/README.md) to check existing Place IDs before adding rows. The schedule starts disabled.
+
 ## Try the CSV comparison locally
 
 Use Python 3.10 or newer. No pip install required.
