@@ -4,8 +4,15 @@ import leads
 
 class Export(unittest.TestCase):
     def test_demo(self):
-        self.assertEqual([r['title'] for r in leads.demo()],
-                         ['Smile Crafters - Far Rockaway', 'Island Family Dental'])
+        self.assertEqual(
+            [r['title'] for r in leads.demo()],
+            [
+                'U.S. Electric Contractors',
+                'Max electrical services',
+                'A-One Electric',
+                'Dunman Electric',
+            ],
+        )
 
     def test_live_settings(self):
         data = leads.payload('hotels', 'Austin', 'us', 5)

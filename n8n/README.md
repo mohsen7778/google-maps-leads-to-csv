@@ -1,20 +1,31 @@
 # Weekly Google Maps leads to Google Sheets with n8n
 
-[Download the workflow JSON](https://raw.githubusercontent.com/mohsen7778/google-maps-leads-to-csv/main/n8n/weekly-leads.json) and choose **Import from File** in n8n. Leave it inactive until setup is complete.
+Back to the [main Python CLI and overview](../README.md).
 
-1. Create a Google Sheet with a tab named **All Leads**. Paste this tab-separated line into A1:
+This n8n workflow runs a weekly local business search using [Astruxlabs' Google Maps Scraper on Apify](https://apify.com/astruxlabs/google-maps-scraper), compares every result against the Place IDs already in your Google Sheet, and only appends new rows.
+
+## Import the workflow
+
+[Download `weekly-leads.json`](https://raw.githubusercontent.com/mohsen7778/google-maps-leads-to-csv/main/n8n/weekly-leads.json), open n8n, and pick **Import from File**. Leave the workflow inactive until you finish setup.
+
+## Setup steps
+
+1. **Create the sheet header.** Add a tab named **All Leads** to a Google Sheet and paste this tab separated row into `A1`:
 
 ```text
 placeId	name	address	phone	email	website	rating	reviews	status	scrapedAt
 ```
 
-2. In **Read All Leads** and **Save All Leads**, select the same Google Sheets OAuth2 credential and paste the spreadsheet URL. Execute the read node separately to check access before spending credits.
-3. Select the same Apify Bearer Auth credential in all four HTTP nodes. This uses our [Google Maps Scraper](https://apify.com/astruxlabs/google-maps-scraper/pricing). Manual and scheduled runs are billable. The request sets a $0.02 charge ceiling per run.
-4. In **Workflow Configuration**, edit the US city and query. Start with one to five results. Website enrichment is off, so expect blank email cells. Keep it off unless you want additional contact charges.
-5. Run manually, compare **Build Run Summary** with the actual sheet and check the saved rows. Publish only when ready. The default schedule is Monday at 09:00 Asia/Kolkata. Do not overlap searches.
+2. **Connect Google Sheets.** Open **Read All Leads** and **Save All Leads**, pick the same Google Sheets OAuth2 credential, and paste your spreadsheet URL. Run the read node once by itself to verify permissions before spending any Apify credits.
+3. **Connect Apify.** Pick the same Apify Bearer Auth credential on all four HTTP nodes. Runs use the paid [Google Maps Scraper](https://apify.com/astruxlabs/google-maps-scraper) (see [pricing](https://apify.com/astruxlabs/google-maps-scraper/pricing)) with a `$0.02` charge ceiling per run.
+4. **Set your search.** In **Workflow Configuration**, update the US city and search query. Start with 1 to 5 results. Website enrichment stays off by default so email cells remain blank unless you turn it on.
+5. **Test once manually.** Run the workflow, compare **Build Run Summary** with your sheet, and confirm the new rows look right before activating the schedule. The default trigger is Monday at 09:00 Asia/Kolkata; adjust the time zone in n8n if needed.
 
-The Actor skips listings in its search history. The workflow also checks the sheet and removes repeated or missing Place IDs before writing. Sheet checks happen after billing. A new row means new to your list, not recently opened.
+## Good to know
 
-If Sheets fails after collection, recover the original dataset from Apify before starting again. Search history can advance even when the sheet write fails. The summary counts rows selected for writing, not confirmed saves.
+* **Two layers of deduplication.** The Actor skips businesses in its search history before per place billing. The workflow also checks your sheet and drops duplicate or blank Place IDs before appending. Sheet checks run after collection, so they protect your spreadsheet rather than lowering credits spent.
+* **New to your list, not newly opened.** A fresh row means the business was missing from your history and sheet, not that it opened recently.
+* **Avoid overlapping runs.** Let one search finish before starting the next.
+* **Recovery after Sheets errors.** If Google Sheets fails after scraping, pull the dataset directly from [Apify runs](https://console.apify.com/actors/runs) instead of rerunning, because search history may already have moved forward. **Build Run Summary** counts rows prepared for writing, not confirmed saves.
 
-Tested with an isolated n8n 1.123.112 import/export and offline deduplication checks. Live credentials and spreadsheet writes are not included in those tests.
+Tested with an isolated n8n 1.123.112 import/export and offline deduplication checks. Live OAuth credentials and real spreadsheet writes are not covered by those checks.

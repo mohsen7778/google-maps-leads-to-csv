@@ -1,18 +1,33 @@
-# Google Maps leads to CSV: skip businesses you already saved
+# Google Maps Scraper to CSV and Google Sheets (Python + n8n)
 
-Run the same local business search each week without merging spreadsheets. This Python CLI uses [Astruxlabs’ Google Maps Scraper on Apify](https://apify.com/astruxlabs/google-maps-scraper) to export listings new to your search history. It does **not** identify opening dates.
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Tests](https://github.com/mohsen7778/google-maps-leads-to-csv/actions/workflows/test.yml/badge.svg)](https://github.com/mohsen7778/google-maps-leads-to-csv/actions/workflows/test.yml)
+[![Apify Actor](https://img.shields.io/badge/Apify-Google%20Maps%20Scraper-00a67d)](https://apify.com/astruxlabs/google-maps-scraper)
 
-**[Try the Actor without Python](https://console.apify.com/actors/vlJSxASBVNcxQGXyY/input)** · [Sample CSV](examples/run-2.csv) · [Check live pricing](https://apify.com/astruxlabs/google-maps-scraper/pricing)
+Export fresh local business leads from Google Maps every week without merging spreadsheets, cleaning duplicate rows, or setting up a Google Maps API key.
 
-In Console, set **Max results** to **5** and enable **Skip previously collected businesses** before starting. Live searches are billed by Apify. The offline example needs no account.
+This companion repo pairs a zero dependency Python CLI and a ready to import n8n workflow with [Astruxlabs' Google Maps Scraper on Apify](https://apify.com/astruxlabs/google-maps-scraper). Each run tracks what you already saved by Place ID and only writes businesses new to your list.
 
-## Send new Google Maps leads to Google Sheets with n8n
+**[Try the Actor without Python](https://console.apify.com/actors/vlJSxASBVNcxQGXyY/input)** · **[Sample CSV](examples/run-2.csv)** · **[n8n Google Sheets workflow](n8n/README.md)** · **[Pricing](https://apify.com/astruxlabs/google-maps-scraper/pricing)**
 
-Prefer a spreadsheet? [Import the weekly n8n workflow](n8n/README.md) to check existing Place IDs before adding rows. The schedule starts disabled.
+![Google Maps leads deduplication workflow from search query through Apify scraper and Place ID check to CSV or Google Sheets](assets/workflow.svg)
 
-## Try the CSV comparison locally
+## Sample CSV output
 
-Use Python 3.10 or newer. No pip install required.
+Here are three rows from the Austin electrician sample in [`examples/run-2.csv`](examples/run-2.csv), trimmed for readability:
+
+| title | city | category | address | phone | rating | reviewCount | website |
+| :--- | :--- | :--- | :--- | :--- | ---: | ---: | :--- |
+| U.S. Electric Contractors | Austin | Electrician | 1515 E Cesar Chavez St Ste 100, Austin, TX 78702 | (512) 737-8284 | 5 | 278 | http://uselectriccontractors.com/ |
+| Max electrical services | Austin | Electrician | 6503 Brushy Ridge Cove, Austin, TX 78744 | (512) 825-4371 | 4.7 | 58 | http://maxelectricalservices.com/ |
+| Dunman Electric | Austin | Electrician | 3327 W Slaughter Ln, Austin, TX 78748 | (512) 280-8847 | 4.5 | 139 | https://dunmanelectric.com/ |
+
+Both example files include all 10 exported columns, including `placeId` and `mapsUrl`.
+
+## Try the offline deduplication demo
+
+Requires Python 3.10 or newer. No `pip install` and no Apify account needed.
 
 ```bash
 git clone https://github.com/mohsen7778/google-maps-leads-to-csv.git
@@ -20,39 +35,100 @@ cd google-maps-leads-to-csv
 python3 leads.py --demo
 ```
 
-The examples split one saved New York dentist dataset into two overlapping files. They're not two independent searches. [The first file](examples/run-1.csv) ends with Ideal Smiles Dental. [The second](examples/run-2.csv) starts with that same Place ID. Open `demo.csv` and you'll see only **Smile Crafters - Far Rockaway** and **Island Family Dental**. Move the output before repeating the demo; the CLI won't overwrite files.
+The demo splits 10 saved Austin electrician listings across two overlapping CSV files. [`examples/run-1.csv`](examples/run-1.csv) holds the first 6 rows and [`examples/run-2.csv`](examples/run-2.csv) holds the last 6, with **Bryant AC & Electric** and **Terrapin Electric** appearing in both.
 
-## Export Google Maps results with Python
+Open the generated `demo.csv` and you will only see the 4 new listings:
 
-Set `APIFY_TOKEN` using your [Apify account](https://console.apify.com/settings/integrations). In Bash, enter it at the hidden prompt rather than putting it in your command history:
+1. U.S. Electric Contractors
+2. Max electrical services
+3. A-One Electric
+4. Dunman Electric
+
+Move or delete `demo.csv` before running the demo again. The script refuses to overwrite existing files.
+
+## Export live Google Maps leads with Python
+
+Create an Apify token in [Apify Integrations](https://console.apify.com/settings/integrations). In Bash, read it from a hidden prompt so it never lands in shell history:
 
 ```bash
 read -rsp 'Apify token: ' APIFY_TOKEN; export APIFY_TOKEN; echo
-python3 leads.py --live --query 'dentist' --city 'New York, NY' --country us
+python3 leads.py --live --query 'electrician' --city 'Austin, TX' --country us
 ```
 
-Open `new-leads-*.csv` in Excel or import it into Google Sheets. Each row has a name, city, Place ID, category, address, phone, website, rating, review count and Maps link where available. A leading apostrophe protects spreadsheet cells such as international phone numbers. Website enrichment and review extraction are off.
+The script writes a timestamped `new-leads-*.csv` file you can open in Excel or import into Google Sheets. Any cell starting with `=`, `+`, `-`, or `@` gets a leading apostrophe so spreadsheets treat international phone numbers and text values safely.
+
+Prefer a no code UI? Open the [Actor in Apify Console](https://console.apify.com/actors/vlJSxASBVNcxQGXyY/input), set **Max results** to **5**, and turn on **Skip previously collected businesses**.
+
+## Send new leads to Google Sheets with n8n
+
+If you live in Google Sheets instead of local CSV files, use the included [weekly n8n workflow](n8n/README.md).
+
+* Reads existing Place IDs from an **All Leads** tab before writing.
+* Calls the Apify Google Maps Scraper with repeat history enabled.
+* Filters out duplicates and blank Place IDs automatically.
+* Ships with the Monday schedule turned off so you can test manually first.
+
+## Exported CSV columns
+
+| Column | What it contains |
+| :--- | :--- |
+| `title` | Business name from Google Maps |
+| `city` | City name |
+| `placeId` | Unique Google Place ID used for deduplication |
+| `category` | Primary business category |
+| `address` | Street address |
+| `phone` | Listed phone number, when available |
+| `website` | Business website URL, when available |
+| `rating` | Star rating |
+| `reviewCount` | Total review count |
+| `mapsUrl` | Direct Google Maps link using `place_id` |
+
+## Frequently asked questions
+
+### Do I need a Google Maps API key?
+
+No. Searches run through the [Astruxlabs Google Maps Scraper](https://apify.com/astruxlabs/google-maps-scraper) on Apify, so you never have to configure Google Cloud billing or Places API quotas.
 
 ### How do I avoid duplicate leads next week?
 
-Repeat the command with the same account, query, location and country. The Actor keeps search history on Apify from the first run. It skips familiar businesses before per-place billing. Let each run finish before starting another. A campaign can return no new rows without having covered the entire city.
+Repeat the command with the same Apify account, query, city, and country. The Actor stores your search history on Apify and skips familiar Place IDs before per place billing. Wait for each run to finish before starting the next one.
 
 ### What if I already have a CSV from another tool?
 
-Append `--previous old.csv` to the live command. Repeat the flag for multiple files. The file needs a `placeId` column. The CLI checks these IDs locally **after** the Actor runs, so local exclusions do not reduce charges. Rows without a Place ID are kept for manual review.
+Pass `--previous old.csv` to the live command (repeat the flag for multiple files). Any CSV with a `placeId` column works. Note that local checks run after the Actor returns data, so local exclusions do not lower Apify usage. Rows without a Place ID are kept for manual review.
+
+### Can it extract emails, social profiles, or reviews?
+
+Yes, though both options are turned off in [`leads.py`](leads.py) to keep runs fast and cheap. Flip `enrichWebsites` or `reviewInsights` to `True` in [`payload()`](leads.py) or enable them in Apify Console when you need contact enrichment or review insights.
+
+### Can I collect more than 5 results per run?
+
+Yes. The CLI intentionally caps live runs at 5 results, 30 Maps requests, and a `$0.02` Actor charge ceiling so accidental tests stay cheap. Edit the `5` and `maxTotalChargeUsd` values in [`leads.py`](leads.py), or raise **Max results** directly in Apify Console when you are ready for larger batches.
 
 ### What does a search cost?
 
-The client requests up to five results, 30 Maps requests and a $0.02 Actor charge ceiling per live run. On Apify’s Free plan, 1,000 saved places cost $1 in place events at $0.001 each, plus start events at $0.00005 per GB (minimum one). Check current rates before scheduling. If a request times out, check [Apify runs](https://console.apify.com/actors/runs) for the dataset before retrying. The Actor may have saved results and updated history already.
+Live searches are billed by Apify; the offline demo is free. Check [live Actor pricing](https://apify.com/astruxlabs/google-maps-scraper/pricing) before scheduling recurring runs. If an HTTP request times out, check [Apify runs](https://console.apify.com/actors/runs) before retrying, because the dataset and search history may already have updated.
 
-### Can I schedule weekly exports?
+### Can I schedule weekly exports automatically?
 
-For Linux cron, provide `APIFY_TOKEN` securely in the job environment and replace the directory below. This runs Mondays at 09:00 in the scheduler's time zone. Each execution can incur charges.
+On Linux cron, pass `APIFY_TOKEN` through the job environment and replace the path below. This runs every Monday at 09:00 in the server time zone:
 
 ```cron
-0 9 * * 1 cd /path/to/google-maps-leads-to-csv && python3 leads.py --live --query dentist --city 'New York, NY'
+0 9 * * 1 cd /path/to/google-maps-leads-to-csv && python3 leads.py --live --query electrician --city 'Austin, TX'
 ```
 
-Run `python3 -m unittest` for offline checks. Report problems without including tokens or customer data.
+### Does this find newly opened businesses?
 
-Published by the Actor developer, Astruxlabs. Not affiliated with Google. Follow applicable terms, privacy rules and outreach laws.
+No. It flags listings that are new to your search history, not business opening dates.
+
+## Development
+
+Run the offline checks anytime:
+
+```bash
+python3 -m unittest -v
+```
+
+Please leave tokens and private customer data out of bug reports.
+
+Built and maintained by [Astruxlabs](https://apify.com/astruxlabs/google-maps-scraper). Not affiliated with Google. Follow applicable platform terms, privacy rules, and outreach laws.
