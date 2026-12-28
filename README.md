@@ -23,7 +23,7 @@ Here are three rows from the Austin electrician sample in [`examples/run-2.csv`]
 | Max electrical services | Austin | Electrician | 6503 Brushy Ridge Cove, Austin, TX 78744 | (512) 825-4371 | 4.7 | 58 | http://maxelectricalservices.com/ |
 | Dunman Electric | Austin | Electrician | 3327 W Slaughter Ln, Austin, TX 78748 | (512) 280-8847 | 4.5 | 139 | https://dunmanelectric.com/ |
 
-Both example files include all 10 exported columns, including `placeId` and `mapsUrl`.
+That preview shows 8 of the 10 Python CLI columns so the table fits comfortably on screen. Both example CSV files also contain `placeId` and `mapsUrl`. For the n8n Google Sheets columns (`email`, `status`, and `scrapedAt`), see [`n8n/README.md`](n8n/README.md#output-tables). For all 47 fields the scraper itself can return, see [Full Apify Actor dataset](#full-apify-actor-dataset-47-fields).
 
 ## Try the offline deduplication demo
 
@@ -86,6 +86,27 @@ The **All Leads** sheet uses 10 columns: `placeId`, `name`, `address`, `phone`, 
 | `reviewCount` | Total review count |
 | `mapsUrl` | Direct Google Maps link using `place_id` |
 
+## Full Apify Actor dataset (47 fields)
+
+The Python CLI and n8n workflow keep things lightweight by saving 10 columns each. Under the hood, [Astruxlabs' Google Maps Scraper on Apify](https://apify.com/astruxlabs/google-maps-scraper) returns up to **47 fields** per business when website enrichment is enabled:
+
+| Group | Count | Fields returned |
+| :--- | ---: | :--- |
+| Core business and location | 18 | `placeId`, `title`, `category`, `address`, `countryCode`, `city`, `state`, `postalCode`, `queryText`, `phone`, `phoneE164`, `website`, `rating`, `reviewCount`, `mapsUrl`, `permanentlyClosed`, `temporarilyClosed`, `scrapedAt` |
+| Contact and social enrichment | 11 | `primaryEmail`, `emailSourceUrl`, `mxValid`, `whatsappUrl`, `instagramUrl`, `facebookUrl`, `linkedinUrl`, `contactFormUrl`, `contactPageUrl`, `bookingUrl`, `leadership` |
+| Tech stack and tracking checks | 7 | `cmsDetected`, `marketingTools`, `hasGA4`, `hasGoogleAnalytics`, `hasGtm`, `hasGoogleAds`, `hasMetaPixel` |
+| Website audit and lead scoring | 11 | `websiteFetchStatus`, `websiteStatusCode`, `websiteFinalUrl`, `websiteType`, `websiteCondition`, `websiteConditionEvidence`, `websiteBusinessMatch`, `websiteConsistency`, `websiteOpportunityScore`, `opportunityEvidence`, `requiresManualVerification` |
+
+In the Austin electrician sample dataset, those extra checks caught details like WordPress, Wix, and Joomla installs, HubSpot tracking, Google Tag Manager tags, missing meta descriptions, HTTP only sites, and social profiles (Instagram, Facebook, LinkedIn, and booking links).
+
+| Output target | Columns kept | Extra enrichment |
+| :--- | ---: | :--- |
+| Python CLI (`leads.py`) | 10 | Off by default |
+| n8n Google Sheets (`weekly-leads.json`) | 10 (adds `email`, `status`, `scrapedAt`) | Off by default |
+| Apify Console JSON or CSV export | Up to 47 | Toggle **enrichWebsites** and **reviewInsights** |
+
+Run the [Actor directly in Apify Console](https://console.apify.com/actors/vlJSxASBVNcxQGXyY/input) if you want the full enriched dataset without editing the script.
+
 ## Frequently asked questions
 
 ### Do I need a Google Maps API key?
@@ -100,9 +121,9 @@ Repeat the command with the same Apify account, query, city, and country. The Ac
 
 Pass `--previous old.csv` to the live command (repeat the flag for multiple files). Any CSV with a `placeId` column works. Note that local checks run after the Actor returns data, so local exclusions do not lower Apify usage. Rows without a Place ID are kept for manual review.
 
-### Can it extract emails, social profiles, or reviews?
+### Can it extract emails, social profiles, tech stack, or reviews?
 
-Yes, though both options are turned off in [`leads.py`](leads.py) to keep runs fast and cheap. Flip `enrichWebsites` or `reviewInsights` to `True` in [`payload()`](leads.py) or enable them in Apify Console when you need contact enrichment or review insights.
+Yes. The Actor supports website enrichment (emails, MX check, social links, booking links, CMS, GA4, Meta Pixel, GTM, Google Ads, and website opportunity scores) plus review insights. Both options stay turned off in [`leads.py`](leads.py) to keep test runs cheap, and `FIELDS` keeps only 10 columns unless you add more. See [Full Apify Actor dataset](#full-apify-actor-dataset-47-fields) or enable enrichment in Apify Console.
 
 ### Can I collect more than 5 results per run?
 
