@@ -1,0 +1,5 @@
+__pycache__/
+.env*
+*.csv
+!examples/run-1.csv
+!examples/run-2.csv
