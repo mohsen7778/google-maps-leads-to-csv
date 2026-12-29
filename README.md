@@ -181,4 +181,6 @@ python3 -m unittest -v
 
 Please leave tokens and private customer data out of bug reports.
 
-Built and maintained by [Astruxlabs](https://apify.com/astruxlabs/google-maps-scraper). Not affiliated with Google. Follow applicable platform terms, privacy rules, and outreach laws.
+Built and maintained by [Astruxlabs](https://apify.com/astruxlabs/google-maps-scraper). Questions or partnerships: [astruxlabs@outlook.com](mailto:astruxlabs@outlook.com).
+
+Not affiliated with Google. Follow applicable platform terms, privacy rules, and outreach laws.
